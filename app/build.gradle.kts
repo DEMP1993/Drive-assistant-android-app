@@ -14,14 +14,16 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.mapsbledisplay"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mapsbledisplay"
+        // Play-Store-ID, nach dem ersten Upload nicht mehr aenderbar.
+        // (namespace = Kotlin-Paket bleibt intern com.mapsbledisplay)
+        applicationId = "com.getdriveassistant.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 4
-        versionName = "0.22"
+        targetSdk = 36
+        versionCode = 5
+        versionName = "0.3"
     }
 
     signingConfigs {

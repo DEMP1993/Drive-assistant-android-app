@@ -112,6 +112,7 @@ object CompanionPairing {
             // Android 13+
             override fun onAssociationPending(intentSender: IntentSender) = onDialog(intentSender)
 
+            @RequiresApi(Build.VERSION_CODES.TIRAMISU) // wird erst ab Android 13 aufgerufen
             override fun onAssociationCreated(associationInfo: AssociationInfo) {
                 Log.i(TAG, "Gekoppelt: ${associationInfo.deviceMacAddress}")
             }

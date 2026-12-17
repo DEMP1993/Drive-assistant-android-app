@@ -27,6 +27,7 @@ class DevicePresenceService : CompanionDeviceService() {
     }
 
     // Android 13+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
         associationInfo.deviceMacAddress?.toString()?.let { appeared(it) }
     }

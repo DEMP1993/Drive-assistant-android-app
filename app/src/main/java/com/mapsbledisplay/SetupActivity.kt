@@ -71,6 +71,7 @@ class SetupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivitySetupBinding.inflate(layoutInflater)
         setContentView(b.root)
+        applySystemBarInsets(b.root)
         BleManager.init(applicationContext)
 
         steps = buildList {
