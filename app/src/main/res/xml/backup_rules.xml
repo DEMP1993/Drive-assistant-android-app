@@ -4,4 +4,5 @@
      sie z. B. den ersten Versuch beim gesperrten Benachrichtigungszugriff). -->
 <full-backup-content>
     <exclude domain="sharedpref" path="setup.xml" />
+    <exclude domain="sharedpref" path="devices.xml" />
 </full-backup-content>

@@ -186,6 +186,15 @@ class DeviceService : Service() {
         }
     }
 
+    /** App aus der Uebersicht gewischt: ohne Hintergrund-Erlaubnis ganz beenden. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!AppSettings.isOn(this, AppSettings.Feature.BACKGROUND)) {
+            BleManager.disconnect()
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         stateJob?.cancel()

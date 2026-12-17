@@ -29,6 +29,7 @@ object MediaWatcher {
     private var listenerComponent: ComponentName? = null
     private var controllers: List<MediaController> = emptyList()
     private var lastSent: String? = null
+    private var appContext: Context? = null
 
     private val controllerCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) = push()
@@ -38,6 +39,7 @@ object MediaWatcher {
 
     /** Ab jetzt Media-Sessions beobachten. Mehrfachaufruf ist ok. */
     fun start(context: Context) {
+        appContext = context.applicationContext
         if (sessionManager == null) {
             sessionManager = context.getSystemService(Context.MEDIA_SESSION_SERVICE)
                     as MediaSessionManager
@@ -106,6 +108,8 @@ object MediaWatcher {
 
     /** Tasten-Kommando vom Display ausfuehren ('P' Play/Pause, 'N', 'V'). */
     fun handleCommand(cmd: Byte) {
+        val context = appContext ?: return
+        if (!AppSettings.isOn(context, AppSettings.Feature.MUSIC)) return
         val c = pick()
         if (c == null) {
             Log.w(TAG, "Kommando '${cmd.toInt().toChar()}' - keine Media-Session")

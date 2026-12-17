@@ -44,7 +44,10 @@ class DeviceFoundReceiver : BroadcastReceiver() {
                 intent.getParcelableArrayListExtra(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT)
                     ?: emptyList()
 
-        val address = results.firstOrNull()?.device?.address ?: return
+        if (!AppSettings.isOn(context, AppSettings.Feature.BACKGROUND)) return
+        val seen = results.map { it.device.address.uppercase() }
+        val address = DeviceRegistry.allowed(context, byUser = false)
+            .firstOrNull { it in seen } ?: return
         Log.i(TAG, "Drive Assistant gesehen ($address) -> verbinde")
         DeviceService.start(context, address)
     }

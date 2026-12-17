@@ -26,6 +26,14 @@
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
+            <ImageButton
+                android:id="@+id/btnDevices"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/devices_title"
+                android:src="@drawable/ic_device" />
+
             <Button
                 android:id="@+id/btnMenu"
                 style="?attr/borderlessButtonStyle"
@@ -154,7 +162,7 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp" />
 
-        <!-- Einmalige Kopplung (nur sichtbar, solange nicht gekoppelt) -->
+        <!-- Nur sichtbar, solange noch kein Geraet gespeichert ist -->
         <TextView
             android:id="@+id/tvPairHint"
             android:layout_width="match_parent"
@@ -217,6 +225,28 @@
             android:layout_height="wrap_content"
             android:enabled="false"
             android:text="@string/btn_test" />
+
+        <!-- Schiebt das Feedback ans untere Ende, auch auf grossen Bildschirmen -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="24dp" />
+
+        <Button
+            android:id="@+id/btnFeedback"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/feedback" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/feedback_info"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="13sp" />
 
     </LinearLayout>
 </ScrollView>

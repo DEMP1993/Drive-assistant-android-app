@@ -47,6 +47,8 @@ class DevicePresenceService : CompanionDeviceService() {
             Log.i(TAG, "Drive Assistant sichtbar ($mac), Auto-Verbinden pausiert")
             return
         }
+        if (!AppSettings.isOn(this, AppSettings.Feature.BACKGROUND)) return
+        if (!DeviceRegistry.mayConnect(this, mac, byUser = false)) return
         Log.i(TAG, "Drive Assistant sichtbar ($mac) -> verbinde")
         DeviceService.start(this, mac)
         // Prozess evtl. gerade frisch gestartet: Listener pruefen und ggf. neu binden

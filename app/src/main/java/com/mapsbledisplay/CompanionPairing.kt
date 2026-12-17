@@ -46,55 +46,74 @@ object CompanionPairing {
     private fun cdm(context: Context): CompanionDeviceManager? =
         context.getSystemService(CompanionDeviceManager::class.java)
 
-    /** MAC-Adresse des gekoppelten Drive Assistant (Grossbuchstaben) oder null. */
-    fun pairedAddress(context: Context): String? {
-        if (!isSupported(context)) return null
-        val mgr = cdm(context) ?: return null
+    /** MAC-Adressen aller System-Kopplungen (Grossbuchstaben). */
+    fun associatedAddresses(context: Context): List<String> {
+        if (!isSupported(context)) return emptyList()
+        val mgr = cdm(context) ?: return emptyList()
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                mgr.myAssociations.firstNotNullOfOrNull { it.deviceMacAddress?.toString() }
+                mgr.myAssociations.mapNotNull { it.deviceMacAddress?.toString() }
             } else {
                 @Suppress("DEPRECATION")
-                mgr.associations.firstOrNull()
-            }?.uppercase()
+                mgr.associations.toList()
+            }.map { it.uppercase() }
         } catch (e: Exception) {
             Log.w(TAG, "Kopplungen nicht lesbar: ${e.message}")
-            null
+            emptyList()
         }
     }
 
-    fun isPaired(context: Context): Boolean = pairedAddress(context) != null
+    /** System-Kopplung eines geloeschten Geraets aufheben. */
+    fun disassociate(context: Context, address: String) {
+        if (address.uppercase() !in associatedAddresses(context)) return
+        try {
+            @Suppress("DEPRECATION")
+            cdm(context)?.disassociate(address)
+        } catch (e: Exception) {
+            Log.w(TAG, "disassociate: ${e.message}")
+        }
+    }
 
     /**
-     * Beim System anmelden, dass es auf das gekoppelte Geraet achten soll.
-     * Mehrfachaufruf ist unschaedlich (App-Start, Boot, Listener-Verbindung).
+     * Beim System anmelden, auf welche Geraete es achten soll: nur die auf
+     * "automatisch" gestellten. Mehrfachaufruf ist unschaedlich.
      */
     fun ensureObserving(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val address = pairedAddress(context) ?: return
-        try {
-            @Suppress("DEPRECATION")
-            cdm(context)?.startObservingDevicePresence(address)
-            Log.i(TAG, "System beobachtet Drive Assistant $address")
-        } catch (e: Exception) {
-            Log.w(TAG, "startObservingDevicePresence: ${e.message}")
+        val auto =
+            if (AppSettings.isOn(context, AppSettings.Feature.BACKGROUND))
+                DeviceRegistry.allowed(context, byUser = false)
+            else emptyList()
+        for (address in associatedAddresses(context)) {
+            try {
+                @Suppress("DEPRECATION")
+                if (address in auto) cdm(context)?.startObservingDevicePresence(address)
+                else cdm(context)?.stopObservingDevicePresence(address)
+            } catch (e: Exception) {
+                Log.w(TAG, "Praesenz-Beobachtung $address: ${e.message}")
+            }
         }
     }
 
     /**
-     * Startet die Kopplung. [onDialog] bekommt den System-Dialog (IntentSender)
+     * Koppelt genau das Geraet mit [address]. [onDialog] bekommt den System-Dialog (IntentSender)
      * und muss ihn per ActivityResult-Launcher anzeigen; danach [finish] aufrufen.
      */
     @RequiresApi(Build.VERSION_CODES.S)
-    fun start(context: Context, onDialog: (IntentSender) -> Unit, onFailed: (String) -> Unit) {
+    fun start(
+        context: Context,
+        address: String,
+        onDialog: (IntentSender) -> Unit,
+        onFailed: (String) -> Unit
+    ) {
         val mgr = cdm(context) ?: return onFailed("CompanionDeviceManager fehlt")
-        inProgress = true
-        // Advertising freigeben: verbunden ist das Geraet fuer den Dialog unsichtbar
-        if (BleManager.state.value != BleManager.State.DISCONNECTED) BleManager.disconnect()
 
         val filter = BluetoothLeDeviceFilter.Builder()
             .setScanFilter(
-                ScanFilter.Builder().setServiceUuid(ParcelUuid(BleManager.SERVICE_UUID)).build()
+                ScanFilter.Builder()
+                    .setServiceUuid(ParcelUuid(BleManager.SERVICE_UUID))
+                    .setDeviceAddress(address)
+                    .build()
             )
             .build()
         val request = AssociationRequest.Builder()
@@ -119,7 +138,6 @@ object CompanionPairing {
 
             override fun onFailure(error: CharSequence?) {
                 Log.w(TAG, "Kopplung fehlgeschlagen: $error")
-                inProgress = false
                 onFailed(error?.toString() ?: "")
             }
         }
@@ -133,12 +151,16 @@ object CompanionPairing {
             }
             Log.i(TAG, "Kopplung gestartet")
         } catch (e: Exception) {
-            inProgress = false
             onFailed(e.message ?: "")
         }
     }
 
-    /** Dialog beendet (bestaetigt oder abgebrochen): Sperre aufheben, beobachten. */
+    /** Geraet hinzufuegen beginnt: kein automatisches Verbinden, bis [finish]. */
+    fun begin() {
+        inProgress = true
+    }
+
+    /** Hinzufuegen beendet: Sperre aufheben, beobachten. */
     fun finish(context: Context) {
         inProgress = false
         ensureObserving(context)

@@ -50,10 +50,9 @@
     <string name="setup_autostart_title">Autostart erlauben</string>
     <string name="setup_autostart_body">Dein Handy beendet Apps im Hintergrund sehr gründlich. Mit Autostart darf Drive Assistant von selbst starten, sobald du dein Display einschaltest.\n\nTippe unten auf den Knopf und schalte Drive Assistant in der Liste ein. Steht der Schalter schon auf an: einmal aus- und wieder einschalten.</string>
 
-    <string name="setup_pair_title">Drive Assistant koppeln</string>
-    <string name="setup_pair_body">Schalte jetzt deinen Drive Assistant ein – er zeigt den Warte-Bildschirm.\n\nTippe dann auf „Jetzt koppeln“ und bestätige den Dialog. Ab dann startet dein Handy die App von selbst, sobald du das Display einschaltest.</string>
-    <string name="setup_pair_action">Jetzt koppeln</string>
-    <string name="setup_connect_body">Schalte jetzt deinen Drive Assistant ein – er zeigt den Warte-Bildschirm – und tippe auf den Knopf. Danach verbindet sich die App automatisch.</string>
+    <string name="setup_pair_title">Gerät hinzufügen</string>
+    <string name="setup_pair_body">Schalte jetzt deinen Drive Assistant ein – er zeigt den Warte-Bildschirm.\n\nTippe auf „Gerät hinzufügen“ und wähle dein Gerät aus. Die App verbindet sich danach nur mit gespeicherten Geräten.</string>
+    <string name="setup_pair_action">Gerät hinzufügen</string>
 
     <string name="setup_battery_title">Akku nicht einschränken</string>
     <string name="setup_battery_body">Damit die App auch bei ausgeschaltetem Bildschirm verbunden bleibt, sollte Android sie beim Akkusparen nicht einschränken.\n\nDie App verbraucht dadurch nicht mehr Akku: Sie ist nur aktiv, solange dein Display verbunden ist.</string>
@@ -70,7 +69,7 @@
     <string name="help_text"><![CDATA[
 <b>So nimmst du den Drive Assistant in Betrieb</b><br/>
 1. Benachrichtigungszugriff erlauben (Knopf unter Schritt 1).<br/>
-2. Drive Assistant einschalten und einmalig koppeln, wenn die App danach fragt („Drive Assistant koppeln"). Ab dann verbindet sich die App automatisch, auch wenn sie geschlossen ist. Klappt das nicht, „Drive Assistant suchen &amp; verbinden" drücken.<br/>
+2. Drive Assistant einschalten und einmalig hinzufügen („Gerät hinzufügen"). Die App verbindet sich nur mit gespeicherten Geräten, auf Wunsch automatisch, auch wenn sie geschlossen ist. Unter „Meine Geräte" (Symbol oben rechts) stellst du je Gerät Auto, Manuell oder Nie ein.<br/>
 3. Navigation in Google Maps starten – der Drive Assistant zeigt automatisch Abbiegepfeil, Entfernung und Straße.<br/>
 <br/>
 <b>Einmalige Einstellungen (wichtig, sonst bleibt die Anzeige leer!)</b><br/>
@@ -102,16 +101,16 @@
 • „Testpaket senden" prüft nur die Funkverbindung zum Drive Assistant – Google Maps ist dafür nicht nötig.
 ]]></string>
 
-    <string name="btn_pair">Drive Assistant koppeln (einmalig)</string>
-    <string name="pair_hint">Einmal koppeln, dann startet dein Handy die App von selbst, sobald du den Drive Assistant einschaltest. Der Drive Assistant muss dafür eingeschaltet sein.</string>
-    <string name="pair_done">Gekoppelt – verbindet ab jetzt automatisch</string>
+    <string name="btn_pair">Gerät hinzufügen</string>
+    <string name="pair_hint">Füge deinen Drive Assistant einmal hinzu. Die App verbindet sich nur mit gespeicherten Geräten.</string>
+    <string name="pair_done">Gerät gespeichert</string>
     <string name="pair_failed">Koppeln hat nicht geklappt – ist der Drive Assistant eingeschaltet?</string>
 
     <string name="btn_connect">Drive Assistant suchen &amp; verbinden</string>
     <string name="btn_disconnect">Verbindung trennen</string>
     <string name="btn_test">Testpaket senden</string>
 
-    <string name="ble_disconnected">Nicht verbunden – automatisches Verbinden pausiert</string>
+    <string name="ble_disconnected">Nicht verbunden</string>
     <string name="ble_auto_armed">Nicht verbunden – verbindet automatisch, sobald der Drive Assistant eingeschaltet wird</string>
     <string name="ble_scanning">Suche Drive Assistant…</string>
     <string name="ble_connecting">Verbinde…</string>
@@ -129,4 +128,53 @@
     <string name="perm_denied">Bluetooth-Berechtigung verweigert</string>
     <string name="bt_off">Bitte Bluetooth einschalten</string>
     <string name="test_sent">Testpaket gesendet</string>
+    <string name="devices_title">Meine Geräte</string>
+    <string name="devices_empty">Noch kein Gerät gespeichert.</string>
+    <string name="add_title">Gerät hinzufügen</string>
+    <string name="add_intro">Schalte deinen Drive Assistant ein – er zeigt den Warte-Bildschirm. Ist er mit einem anderen Handy verbunden, erscheint er hier nicht.</string>
+    <string name="add_searching">Suche Geräte…</string>
+    <string name="add_choose">Tippe auf dein Gerät:</string>
+    <string name="add_pairing">Bitte den Dialog bestätigen…</string>
+    <string name="add_rescan">Neu suchen</string>
+    <string name="add_scan_failed">Die Suche ist fehlgeschlagen. Schalte Bluetooth aus und wieder ein.</string>
+    <string name="add_connect_failed">Keine Verbindung – ist das Gerät noch eingeschaltet?</string>
+    <string name="add_already">%1$s · bereits gespeichert</string>
+    <string name="add_confirm_title">Ist es dein Gerät?</string>
+    <string name="add_confirm_body">Ich habe einen Testpfeil an das Gerät %1$s geschickt. Erscheint auf DEINEM Display ein Pfeil nach rechts mit „200 m“?</string>
+    <string name="add_send_again">Nochmal senden</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="signal_near">sehr nah</string>
+    <string name="signal_medium">in der Nähe</string>
+    <string name="signal_far">schwaches Signal</string>
+    <string name="device_default_name">Drive Assistant %1$s</string>
+    <string name="device_id">Kennung %1$s · %2$s</string>
+    <string name="device_last_used">Zuletzt verbunden: %1$s</string>
+    <string name="device_never_used">Noch nie verbunden</string>
+    <string name="mode_label">Verbinden</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_manual">Manuell</string>
+    <string name="mode_never">Nie</string>
+    <string name="btn_connect_short">Jetzt verbinden</string>
+    <string name="device_rename">Umbenennen</string>
+    <string name="device_delete">Löschen</string>
+    <string name="device_delete_body">„%1$s“ löschen? Die App verbindet sich dann nicht mehr damit. Du kannst es jederzeit neu hinzufügen.</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_warning">Abgeschaltete Funktionen können Komfort und Nutzung beeinträchtigen – bis dahin, dass dein Drive Assistant nicht mehr funktioniert. Empfohlen: alle aktivieren.</string>
+    <string name="set_navigation">Navigation anzeigen</string>
+    <string name="set_navigation_info">Abbiegepfeil, Entfernung und Straße. Aus: Das Gerät zeigt keine Navigation.</string>
+    <string name="set_music">Musiksteuerung</string>
+    <string name="set_music_info">Titel anzeigen und Musik am Gerät steuern.</string>
+    <string name="set_nav_end">„Navigation beendet“ anzeigen</string>
+    <string name="set_nav_end_info">Kurzer Hinweis am Ende der Fahrt.</string>
+    <string name="set_auto">Automatisch verbinden</string>
+    <string name="set_auto_info">Gespeicherte Geräte mit „Auto“ verbinden sich von selbst. Aus: Du tippst jedes Mal auf „Verbinden“.</string>
+    <string name="set_background">Im Hintergrund weiterlaufen</string>
+    <string name="set_background_info">Die App startet von selbst, wenn du das Gerät einschaltest. Aus: Du öffnest die App vor der Fahrt selbst, und wenn du sie schließt (aus der App-Übersicht wischen), ist die Verbindung beendet.</string>
+    <string name="set_all_on">Alle aktivieren (empfohlen)</string>
+    <string name="set_system">Android-Berechtigungen öffnen</string>
+    <string name="feedback">Feedback senden</string>
+    <string name="feedback_info">Öffnet deine Mail-App. Du siehst alles, bevor du es abschickst.</string>
+    <string name="feedback_body">Dein Feedback:\n\n\n\n---\nApp %1$s · Android %2$s · %3$s</string>
+    <string name="feedback_no_mail">Keine Mail-App gefunden. Schreib an %1$s</string>
 </resources>

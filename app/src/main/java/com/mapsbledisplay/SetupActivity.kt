@@ -2,7 +2,6 @@ package com.mapsbledisplay
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +11,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
@@ -53,13 +51,6 @@ class SetupActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         if (Permissions.hasBle(this)) BackgroundScan.start(this)
-        render()
-    }
-
-    private val pairLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) {
-        CompanionPairing.finish(this)
         render()
     }
 
@@ -212,8 +203,7 @@ class SetupActivity : AppCompatActivity() {
                 val connected = BleManager.state.value == BleManager.State.CONNECTED
                 b.btnAction.isVisible = connected
                 action(R.string.btn_test) {
-                    BleManager.sendRaw("turn-right|200 m|Teststrasse")
-                    BleManager.sendIcon(byteArrayOf('I'.code.toByte(), 0, 0))
+                    BleManager.sendTest()
                     Toast.makeText(this, R.string.test_sent, Toast.LENGTH_SHORT).show()
                 }
                 b.btnNext.setText(R.string.setup_finish)
@@ -222,18 +212,11 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun renderPair() {
-        if (!CompanionPairing.isSupported(this)) {
-            // Android 11 und aelter: keine Kopplung, einfach einmal verbinden
-            val connected = BleManager.state.value == BleManager.State.CONNECTED
-            show(R.string.setup_pair_title, R.string.setup_connect_body, connected)
-            action(R.string.btn_connect) {
-                if (BleManager.isBluetoothOn()) BleManager.startScanAndConnect()
-                else Toast.makeText(this, R.string.bt_off, Toast.LENGTH_SHORT).show()
-            }
-            return
-        }
-        show(R.string.setup_pair_title, R.string.setup_pair_body, CompanionPairing.isPaired(this))
-        action(R.string.setup_pair_action) { startPairing() }
+        show(
+            R.string.setup_pair_title, R.string.setup_pair_body,
+            !DeviceRegistry.isEmpty(this)
+        )
+        action(R.string.setup_pair_action) { AddDeviceActivity.start(this) }
     }
 
     /**
@@ -260,28 +243,6 @@ class SetupActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------- Aktionen
-    @SuppressLint("MissingPermission") // nur mit erteilter Bluetooth-Berechtigung erreichbar
-    private fun startPairing() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        if (!Permissions.hasBle(this)) {
-            permissionLauncher.launch(Permissions.requestable())
-            return
-        }
-        if (!BleManager.isBluetoothOn()) {
-            simpleLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-            return
-        }
-        CompanionPairing.start(
-            this,
-            onDialog = { pairLauncher.launch(IntentSenderRequest.Builder(it).build()) },
-            onFailed = {
-                CompanionPairing.finish(this)
-                Toast.makeText(this, R.string.pair_failed, Toast.LENGTH_LONG).show()
-                render()
-            }
-        )
-    }
-
     @SuppressLint("BatteryLife") // Begleit-App fuer ein Geraet: Ausnahme ist hier gewollt
     private fun requestBatteryExemption() {
         val request = Intent(

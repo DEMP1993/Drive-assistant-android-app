@@ -14,12 +14,16 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import android.util.Log
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,8 +48,12 @@ object BleManager {
     val MEDIA_CHAR_UUID: UUID = UUID.fromString("6e400004-b5a3-f393-e0a9-e50e24dcca9e")
     val CMD_CHAR_UUID: UUID = UUID.fromString("6e400005-b5a3-f393-e0a9-e50e24dcca9e")
     private val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
-    private const val DEVICE_NAME = "Drive Assistant"
+    const val DEVICE_NAME = "Drive Assistant"
     private const val SCAN_TIMEOUT_MS = 15_000L
+    private const val PREFER_WAIT_MS = 2_000L
+    private const val TEST_MS = 8_000L
+    private const val LINK_CHECK_MS = 5_000L
+    private const val CONNECT_TIMEOUT_MS = 10_000L
 
     enum class State { DISCONNECTED, SCANNING, CONNECTING, CONNECTED }
 
@@ -60,6 +68,10 @@ object BleManager {
         (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     }
 
+    private val _address = MutableStateFlow<String?>(null)
+    /** Adresse des Geraets, mit dem gerade verbunden (oder verbunden wird). */
+    val address: StateFlow<String?> = _address.asStateFlow()
+
     private val main = Handler(Looper.getMainLooper())
     private var gatt: BluetoothGatt? = null
     private var navChar: BluetoothGattCharacteristic? = null
@@ -67,6 +79,8 @@ object BleManager {
     private var mediaChar: BluetoothGattCharacteristic? = null
     private var cmdChar: BluetoothGattCharacteristic? = null
     private var scanning = false
+    private var scanByUser = false
+    private val seen = mutableSetOf<String>()
 
     // Schreib-Koaleszenz: nur den jeweils neuesten Wert senden
     private var pendingPayload: String? = null
@@ -81,40 +95,83 @@ object BleManager {
     private var lastMedia: String? = null
 
     fun init(context: Context) {
-        if (!this::appContext.isInitialized) appContext = context.applicationContext
+        if (this::appContext.isInitialized) return
+        appContext = context.applicationContext
+        ContextCompat.registerReceiver(
+            appContext, bluetoothState,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    /**
+     * Beim Ausschalten von Bluetooth meldet Android die getrennte Verbindung
+     * nicht zuverlaessig: selbst aufraeumen, sonst bliebe "Verbunden" stehen.
+     * Beim Einschalten die Suche wieder anmelden (ausser der Nutzer hat
+     * "Trennen" gewaehlt).
+     */
+    private val bluetoothState = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> disconnect()
+                BluetoothAdapter.STATE_ON -> BackgroundScan.ensure(appContext)
+            }
+        }
     }
 
     fun isBluetoothOn(): Boolean = adapter?.isEnabled == true
 
     // ---------------------------------------------------------------- Scan
-    fun startScanAndConnect() {
+    fun startScanAndConnect(byUser: Boolean = false) {
         if (_state.value == State.CONNECTED || scanning) return
+        // Nur nach gespeicherten Geraeten suchen
+        val wanted = DeviceRegistry.allowed(appContext, byUser)
+        if (wanted.isEmpty()) return
         val scanner = adapter?.bluetoothLeScanner ?: run {
             Log.w(TAG, "Kein BluetoothLeScanner (Bluetooth aus?)")
             return
         }
-        val filter = ScanFilter.Builder()
-            .setServiceUuid(ParcelUuid(SERVICE_UUID))
-            .build()
+        val filters = wanted.map {
+            ScanFilter.Builder()
+                .setServiceUuid(ParcelUuid(SERVICE_UUID))
+                .setDeviceAddress(it)
+                .build()
+        }
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
 
         scanning = true
+        scanByUser = byUser
+        seen.clear()
         _state.value = State.SCANNING
-        scanner.startScan(listOf(filter), settings, scanCallback)
+        scanner.startScan(filters, settings, scanCallback)
         Log.i(TAG, "Scan gestartet")
 
-        main.postDelayed({
+        main.removeCallbacks(scanTimeout)
+        main.postDelayed(scanTimeout, SCAN_TIMEOUT_MS)
+    }
+
+    private val scanTimeout = Runnable {
             if (scanning) {
                 stopScan()
                 if (_state.value == State.SCANNING) _state.value = State.DISCONNECTED
                 Log.i(TAG, "Scan-Timeout, nichts gefunden")
             }
-        }, SCAN_TIMEOUT_MS)
+    }
+
+    /** Aus den bisher gesehenen Geraeten das bevorzugte nehmen. */
+    private val connectBest = Runnable {
+        if (!scanning) return@Runnable
+        val best = DeviceList.pick(DeviceRegistry.all(appContext), seen, scanByUser)
+        stopScan()
+        _state.value = State.DISCONNECTED
+        if (best != null) connectTo(best, scanByUser)
     }
 
     private fun stopScan() {
+        main.removeCallbacks(scanTimeout)
+        main.removeCallbacks(connectBest)
         if (!scanning) return
         scanning = false
         try {
@@ -126,14 +183,15 @@ object BleManager {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            // Der Stack liefert oft mehrere Treffer kurz hintereinander, bevor
-            // stopScan greift - nur den ersten nehmen, sonst zwei GATT-Verbindungen
             if (!scanning) return
-            val name = result.device.name ?: result.scanRecord?.deviceName
-            Log.i(TAG, "Gefunden: $name / ${result.device.address}")
-            // Service-UUID hat schon gefiltert; Name als zusaetzliche Sicherheit
-            stopScan()
-            connect(result.device)
+            val found = result.device.address.uppercase()
+            if (!seen.add(found)) return
+            Log.i(TAG, "Gefunden: $found")
+            // Ist es das zuletzt benutzte, sofort verbinden; sonst kurz warten,
+            // ob sich das bevorzugte noch meldet
+            val preferred = DeviceRegistry.allowed(appContext, scanByUser).firstOrNull()
+            if (found == preferred) main.post(connectBest)
+            else if (seen.size == 1) main.postDelayed(connectBest, PREFER_WAIT_MS)
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -148,8 +206,51 @@ object BleManager {
      * Direkt zu einer bekannten Adresse verbinden (vom Hintergrund-Scan
      * gemeldet) - ohne eigenen Scan, funktioniert daher auch im Hintergrund.
      */
-    fun connectTo(address: String) {
+    fun connectTo(address: String, byUser: Boolean = false) {
         if (_state.value != State.DISCONNECTED) return
+        if (!DeviceRegistry.mayConnect(appContext, address, byUser)) {
+            Log.i(TAG, "$address ist nicht gespeichert oder gesperrt - ignoriert")
+            return
+        }
+        retried = false
+        open(address)
+    }
+
+    /** Verbindung beim Hinzufuegen, BEVOR das Geraet gespeichert ist. */
+    fun connectForPairing(address: String) {
+        disconnect()
+        retried = false
+        open(address)
+    }
+
+    private var retried = false
+
+    /**
+     * Ein Verbindungsversuch kann haengen (z. B. direkt nach dem Einschalten
+     * von Bluetooth, das System gibt erst nach rund 40 s auf): frueher
+     * abbrechen und einmal neu versuchen, danach uebernimmt die Suche.
+     */
+    private val connectTimeout = Runnable {
+        if (_state.value != State.CONNECTING) return@Runnable
+        val target = _address.value
+        Log.w(TAG, "Verbindungsversuch haengt, Abbruch")
+        disconnect()
+        if (target != null && !retried) {
+            retried = true
+            open(target)
+        } else {
+            BackgroundScan.ensure(appContext)
+        }
+    }
+
+    private fun open(address: String) {
+        if (Simulator.isFake(appContext, address)) {
+            stopScan()
+            _address.value = address.uppercase()
+            _state.value = State.CONNECTED
+            DeviceRegistry.markUsed(appContext, address)
+            return
+        }
         val device = try {
             adapter?.getRemoteDevice(address)
         } catch (e: IllegalArgumentException) {
@@ -165,7 +266,10 @@ object BleManager {
             Log.i(TAG, "Verbindung laeuft bereits - zweiter Versuch ignoriert")
             return
         }
+        _address.value = device.address.uppercase()
         _state.value = State.CONNECTING
+        main.removeCallbacks(connectTimeout)
+        main.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS)
         gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             device.connectGatt(appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } else {
@@ -173,8 +277,31 @@ object BleManager {
         }
     }
 
+    /**
+     * Sicherheitsnetz, solange "Verbunden" angezeigt wird: kennt das System die
+     * Verbindung noch? Manche Abbrueche werden der App nicht gemeldet.
+     */
+    private val linkCheck = object : Runnable {
+        override fun run() {
+            val g = gatt ?: return
+            val manager = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            val alive = isBluetoothOn() &&
+                manager.getConnectionState(g.device, BluetoothProfile.GATT) ==
+                BluetoothProfile.STATE_CONNECTED
+            if (alive) {
+                main.postDelayed(this, LINK_CHECK_MS)
+            } else {
+                Log.w(TAG, "Verbindung verloren, ohne Meldung vom System")
+                disconnect()
+            }
+        }
+    }
+
     fun disconnect() {
         stopScan()
+        main.removeCallbacks(testEnd)
+        main.removeCallbacks(linkCheck)
+        main.removeCallbacks(connectTimeout)
         navChar = null
         iconChar = null
         mediaChar = null
@@ -188,6 +315,7 @@ object BleManager {
             it.close()
         }
         gatt = null
+        _address.value = null
         _state.value = State.DISCONNECTED
     }
 
@@ -207,6 +335,7 @@ object BleManager {
                     writeInFlight = false
                     g.close()
                     if (gatt === g) gatt = null
+                    _address.value = null
                     _state.value = State.DISCONNECTED
                 }
             }
@@ -217,11 +346,20 @@ object BleManager {
             g.discoverServices()
         }
 
+        // Die Rueckmeldungen kommen auf Bluetooth-Threads; die Warteschlange
+        // wird aber nur auf dem Haupt-Thread angefasst.
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            main.post { if (gatt === g) ready(g) }
+        }
+
+        private fun ready(g: BluetoothGatt) {
             val service = g.getService(SERVICE_UUID)
             val ch = service?.getCharacteristic(NAV_CHAR_UUID)
-            if (ch == null) {
-                Log.e(TAG, "Navi-Charakteristik nicht gefunden")
+            // Die Dienst-Kennung ist die des verbreiteten "Nordic UART Service".
+            // Erst der Tasten-Kanal unterscheidet unser Geraet von fremden -
+            // ohne ihn wird nichts gesendet.
+            if (ch == null || service.getCharacteristic(CMD_CHAR_UUID) == null) {
+                Log.e(TAG, "Kein Drive Assistant (Charakteristik fehlt)")
                 disconnect()
                 return
             }
@@ -232,31 +370,51 @@ object BleManager {
             mediaChar = service.getCharacteristic(MEDIA_CHAR_UUID)
             cmdChar = service.getCharacteristic(CMD_CHAR_UUID)
             if (mediaChar == null) Log.w(TAG, "Media-Charakteristik nicht vorhanden (alte Firmware?)")
-            _state.value = State.CONNECTED
             Log.i(TAG, "Bereit zum Senden")
+            DeviceRegistry.markUsed(appContext, g.device.address)
             // Verbindung steht -> Vordergrund-Dienst haelt den Prozess, solange
             // sie besteht (No-Op, wenn er uns gerade selbst gestartet hat).
             DeviceService.start(appContext)
-            // letzten Stand nachsenden (ESP32 koennte neu gestartet sein)
-            if (pendingPayload == null) pendingPayload = lastPayload
-            if (pendingIcon == null) pendingIcon = lastIcon
-            if (pendingMedia == null) pendingMedia = lastMedia
-            // Tasten-Notifications abonnieren; flush() folgt nach dem
+            // letzten Stand nachsenden (ESP32 koennte neu gestartet sein) - aber
+            // nicht an ein Geraet, das noch nicht gespeichert ist
+            if (CompanionPairing.inProgress) {
+                pendingPayload = null
+                pendingIcon = null
+                pendingMedia = null
+            } else {
+                if (pendingPayload == null) pendingPayload = lastPayload?.let { navPayload(it) }
+                if (pendingIcon == null && isOn(AppSettings.Feature.NAVIGATION)) pendingIcon = lastIcon
+                if (pendingMedia == null) pendingMedia = lastMedia?.let { mediaPayload(it) }
+            }
+            // Tasten-Notifications abonnieren, BEVOR "verbunden" gemeldet wird:
+            // wer darauf reagiert, sendet sofort, und waehrend eines Schreibens
+            // lehnt Android das Abonnieren ab. flush() folgt nach dem
             // Descriptor-Write (onDescriptorWrite) bzw. sofort, wenn es
             // keine Kommando-Charakteristik gibt.
-            if (!subscribeCmd(g)) flush()
+            val subscribing = subscribeCmd(g)
+            _state.value = State.CONNECTED
+            main.removeCallbacks(connectTimeout)
+            main.removeCallbacks(linkCheck)
+            main.postDelayed(linkCheck, LINK_CHECK_MS)
+            if (!subscribing) flush()
         }
 
         @Suppress("DEPRECATION")
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            writeInFlight = false
-            if (pendingPayload != null || pendingIcon != null || pendingMedia != null) flush()
+            main.post {
+                if (gatt !== g) return@post
+                writeInFlight = false
+                if (pendingPayload != null || pendingIcon != null || pendingMedia != null) flush()
+            }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            writeInFlight = false
-            Log.i(TAG, "Kommando-Notifications abonniert (status=$status)")
-            flush()
+            main.post {
+                if (gatt !== g) return@post
+                writeInFlight = false
+                Log.i(TAG, "Kommando-Notifications abonniert (status=$status)")
+                flush()
+            }
         }
 
         // Tasten-Kommando vom ESP32 (1 Byte: 'P' / 'N' / 'V')
@@ -303,22 +461,73 @@ object BleManager {
     fun send(nav: NavData) = sendRaw(nav.toPayload())
 
     fun sendRaw(payload: String) {
-        pendingPayload = payload
         lastPayload = payload
+        if (CompanionPairing.inProgress) return
+        val out = navPayload(payload) ?: return
+        main.removeCallbacks(testEnd) // echte Daten loesen den Testpfeil ab
+        pendingPayload = out
         if (_state.value == State.CONNECTED) flush()
     }
 
+    /**
+     * Testpfeil zeigen. Er wird NICHT als letzter Stand gemerkt, sonst stuende
+     * er nach jedem neuen Verbinden wieder da. [autoEnd]: nach ein paar
+     * Sekunden von selbst wieder wegnehmen.
+     */
+    fun sendTest(autoEnd: Boolean = true) {
+        if (_state.value != State.CONNECTED) return
+        main.removeCallbacks(testEnd)
+        pendingPayload = "turn-right|200 m|Test"
+        pendingIcon = byteArrayOf('I'.code.toByte(), 0, 0) // Vektorpfeil zeigen
+        flush()
+        if (autoEnd) main.postDelayed(testEnd, TEST_MS)
+    }
+
+    /** Testpfeil wegnehmen: wieder der echte Stand bzw. der Warte-Bildschirm. */
+    fun endTest() {
+        main.removeCallbacks(testEnd)
+        if (_state.value != State.CONNECTED) return
+        resend()
+    }
+
+    /** Geaenderte Einstellungen sofort aufs Geraet bringen. */
+    fun applySettings() {
+        if (_state.value == State.CONNECTED) resend()
+    }
+
+    /** Den aktuellen echten Stand (nach Einstellungen) neu senden. */
+    private fun resend() {
+        val nav = navPayload(Replay.afterTest(lastPayload))
+        pendingPayload = nav ?: Replay.CLEAR
+        pendingIcon = lastIcon?.takeIf { nav != null } ?: byteArrayOf('I'.code.toByte(), 0, 0)
+        pendingMedia = mediaPayload(lastMedia ?: Replay.NO_MUSIC)
+        flush()
+    }
+
+    private fun isOn(feature: AppSettings.Feature) = AppSettings.isOn(appContext, feature)
+
+    private fun navPayload(payload: String) = Replay.navigation(
+        payload, isOn(AppSettings.Feature.NAVIGATION), isOn(AppSettings.Feature.NAV_END)
+    )
+
+    private fun mediaPayload(payload: String) =
+        if (isOn(AppSettings.Feature.MUSIC)) payload else Replay.NO_MUSIC
+
+    private val testEnd = Runnable { endTest() }
+
     /** Sendet die Manoever-Icon-Bitmap (Format siehe PROTOCOL.md). */
     fun sendIcon(data: ByteArray) {
-        pendingIcon = data
         lastIcon = data
+        if (CompanionPairing.inProgress || !isOn(AppSettings.Feature.NAVIGATION)) return
+        pendingIcon = data
         if (_state.value == State.CONNECTED) flush()
     }
 
     /** Sendet den Media-Status ("state|title|artist", siehe PROTOCOL.md). */
     fun sendMedia(payload: String) {
-        pendingMedia = payload
         lastMedia = payload
+        if (CompanionPairing.inProgress) return
+        pendingMedia = mediaPayload(payload)
         if (_state.value == State.CONNECTED) flush()
     }
 

@@ -100,9 +100,21 @@ object BackgroundScan {
         val pi = pendingIntent(ctx)
         try { scanner.stopScan(pi) } catch (_: Exception) { }
 
-        val filter = ScanFilter.Builder()
-            .setServiceUuid(ParcelUuid(BleManager.SERVICE_UUID))
-            .build()
+        // Nur auf die Geraete horchen, die von selbst verbunden werden sollen
+        val auto =
+            if (AppSettings.isOn(ctx, AppSettings.Feature.BACKGROUND))
+                DeviceRegistry.allowed(ctx, byUser = false)
+            else emptyList()
+        if (auto.isEmpty()) {
+            stop(ctx) // auch einen frueher registrierten Scan entfernen
+            return
+        }
+        val filters = auto.map {
+            ScanFilter.Builder()
+                .setServiceUuid(ParcelUuid(BleManager.SERVICE_UUID))
+                .setDeviceAddress(it)
+                .build()
+        }
         // FIRST_MATCH = genau ein Broadcast, wenn das Geraet auftaucht
         // (braucht Hardware-Filter). Fallback: jedes Advertising-Paket.
         val offloaded = adapter.isOffloadedFilteringSupported
@@ -117,7 +129,7 @@ object BackgroundScan {
                 .setNumOfMatches(ScanSettings.MATCH_NUM_ONE_ADVERTISEMENT)
         }
         val rc = try {
-            scanner.startScan(listOf(filter), settingsBuilder.build(), pi)
+            scanner.startScan(filters, settingsBuilder.build(), pi)
         } catch (e: Exception) {
             Log.w(TAG, "startScan(PendingIntent) Fehler: ${e.message}")
             -1

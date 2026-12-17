@@ -50,10 +50,9 @@
     <string name="setup_autostart_title">Allow autostart</string>
     <string name="setup_autostart_body">Your phone closes background apps very thoroughly. With autostart, Drive Assistant may start by itself as soon as you switch on your display.\n\nTap the button below and switch on Drive Assistant in the list. If the switch already shows on: switch it off and on again.</string>
 
-    <string name="setup_pair_title">Pair Drive Assistant</string>
-    <string name="setup_pair_body">Switch on your Drive Assistant now – it shows the wait screen.\n\nThen tap "Pair now" and confirm the dialog. From then on your phone starts the app by itself as soon as you switch on the display.</string>
-    <string name="setup_pair_action">Pair now</string>
-    <string name="setup_connect_body">Switch on your Drive Assistant now – it shows the wait screen – and tap the button. After that the app connects automatically.</string>
+    <string name="setup_pair_title">Add your device</string>
+    <string name="setup_pair_body">Switch on your Drive Assistant now – it shows the waiting screen.\n\nTap \"Add device\" and choose your device. From then on the app only connects to saved devices.</string>
+    <string name="setup_pair_action">Add device</string>
 
     <string name="setup_battery_title">Don\'t restrict battery</string>
     <string name="setup_battery_body">So the app stays connected while the screen is off, Android should not restrict it to save battery.\n\nThis does not use more battery: the app is only active while your display is connected.</string>
@@ -70,7 +69,7 @@
     <string name="help_text"><![CDATA[
 <b>Getting started with Drive Assistant</b><br/>
 1. Allow notification access (button under step 1).<br/>
-2. Switch on the Drive Assistant and pair it once when the app asks ("Pair Drive Assistant"). From then on the app connects automatically, even while it is closed. If that does not happen, tap "Search &amp; connect Drive Assistant".<br/>
+2. Switch on your Drive Assistant and add it once (\"Add device\"). The app only connects to saved devices, automatically if you like, even while it is closed. Under \"My devices\" (icon at the top right) choose Auto, Manual or Never for each device.<br/>
 3. Start navigation in Google Maps – the Drive Assistant automatically shows the turn arrow, distance and street.<br/>
 <br/>
 <b>One-time settings (important – otherwise the display stays empty!)</b><br/>
@@ -102,16 +101,16 @@
 • "Send test packet" only checks the radio link to the Drive Assistant – Google Maps is not needed for it.
 ]]></string>
 
-    <string name="btn_pair">Pair Drive Assistant (one-time)</string>
-    <string name="pair_hint">Pair once so your phone starts the app by itself as soon as you switch on the Drive Assistant. The Drive Assistant must be switched on for this.</string>
-    <string name="pair_done">Paired – connects automatically from now on</string>
+    <string name="btn_pair">Add device</string>
+    <string name="pair_hint">Add your Drive Assistant once. The app only connects to saved devices.</string>
+    <string name="pair_done">Device saved</string>
     <string name="pair_failed">Pairing did not work – is the Drive Assistant switched on?</string>
 
     <string name="btn_connect">Search &amp; connect Drive Assistant</string>
     <string name="btn_disconnect">Disconnect</string>
     <string name="btn_test">Send test packet</string>
 
-    <string name="ble_disconnected">Not connected – automatic connection paused</string>
+    <string name="ble_disconnected">Not connected</string>
     <string name="ble_auto_armed">Not connected – connects automatically as soon as the Drive Assistant is switched on</string>
     <string name="ble_scanning">Searching for Drive Assistant…</string>
     <string name="ble_connecting">Connecting…</string>
@@ -129,4 +128,53 @@
     <string name="perm_denied">Bluetooth permission denied</string>
     <string name="bt_off">Please switch on Bluetooth</string>
     <string name="test_sent">Test packet sent</string>
+    <string name="devices_title">My devices</string>
+    <string name="devices_empty">No device saved yet.</string>
+    <string name="add_title">Add device</string>
+    <string name="add_intro">Switch on your Drive Assistant – it shows the waiting screen. If it is connected to another phone, it will not appear here.</string>
+    <string name="add_searching">Searching for devices…</string>
+    <string name="add_choose">Tap your device:</string>
+    <string name="add_pairing">Please confirm the dialog…</string>
+    <string name="add_rescan">Search again</string>
+    <string name="add_scan_failed">The search failed. Switch Bluetooth off and on again.</string>
+    <string name="add_connect_failed">No connection – is the device still switched on?</string>
+    <string name="add_already">%1$s · already saved</string>
+    <string name="add_confirm_title">Is this your device?</string>
+    <string name="add_confirm_body">I sent a test arrow to device %1$s. Does YOUR display show an arrow to the right with \"200 m\"?</string>
+    <string name="add_send_again">Send again</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="signal_near">very close</string>
+    <string name="signal_medium">nearby</string>
+    <string name="signal_far">weak signal</string>
+    <string name="device_default_name">Drive Assistant %1$s</string>
+    <string name="device_id">ID %1$s · %2$s</string>
+    <string name="device_last_used">Last connected: %1$s</string>
+    <string name="device_never_used">Never connected</string>
+    <string name="mode_label">Connect</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_manual">Manual</string>
+    <string name="mode_never">Never</string>
+    <string name="btn_connect_short">Connect now</string>
+    <string name="device_rename">Rename</string>
+    <string name="device_delete">Delete</string>
+    <string name="device_delete_body">Delete \"%1$s\"? The app will no longer connect to it. You can add it again at any time.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_warning">Switching features off can reduce comfort and usability – up to your Drive Assistant no longer working. Recommended: keep everything on.</string>
+    <string name="set_navigation">Show navigation</string>
+    <string name="set_navigation_info">Turn arrow, distance and street. Off: the device shows no navigation.</string>
+    <string name="set_music">Music control</string>
+    <string name="set_music_info">Show the track and control music on the device.</string>
+    <string name="set_nav_end">Show \"navigation ended\"</string>
+    <string name="set_nav_end_info">A short notice at the end of your trip.</string>
+    <string name="set_auto">Connect automatically</string>
+    <string name="set_auto_info">Saved devices set to \"Auto\" connect by themselves. Off: you tap \"Connect\" each time.</string>
+    <string name="set_background">Keep running in the background</string>
+    <string name="set_background_info">The app starts by itself when you switch on the device. Off: open the app before your trip; closing it (swiping it away from recent apps) ends the connection.</string>
+    <string name="set_all_on">Turn everything on (recommended)</string>
+    <string name="set_system">Open Android permissions</string>
+    <string name="feedback">Send feedback</string>
+    <string name="feedback_info">Opens your mail app. You see everything before you send it.</string>
+    <string name="feedback_body">Your feedback:\n\n\n\n---\nApp %1$s · Android %2$s · %3$s</string>
+    <string name="feedback_no_mail">No mail app found. Write to %1$s</string>
 </resources>

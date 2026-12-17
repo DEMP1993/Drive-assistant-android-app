@@ -1,13 +1,9 @@
 package com.mapsbledisplay
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.app.Activity
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.appcompat.app.AppCompatActivity
@@ -24,9 +20,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val DOT_GREEN = 0xFF2E7D32.toInt()
         private const val DOT_RED = 0xFFC62828.toInt()
-
-        /** Kopplungsdialog pro App-Start nur einmal von selbst anbieten. */
-        private var pairOffered = false
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -52,18 +45,6 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { BackgroundScan.start(this) }
 
-    // System-Kopplungsdialog (Companion Device Manager)
-    private val pairLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        CompanionPairing.finish(this)
-        refreshPairUi()
-        if (result.resultCode == Activity.RESULT_OK && CompanionPairing.isPaired(this)) {
-            toast(getString(R.string.pair_done))
-        }
-        armAutoConnect()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -72,16 +53,13 @@ class MainActivity : AppCompatActivity() {
 
         BleManager.init(applicationContext)
         CompanionPairing.ensureObserving(this)
-        binding.btnPair.setOnClickListener {
-            if (!BleManager.isBluetoothOn()) toast(getString(R.string.bt_off))
-            else if (!hasAllPermissions()) permissionLauncher.launch(requestablePermissions())
-            else startPairing()
-        }
+        binding.btnPair.setOnClickListener { AddDeviceActivity.start(this) }
+        binding.btnFeedback.setOnClickListener { Feedback.send(this) }
+        binding.btnDevices.setOnClickListener { DevicesActivity.start(this) }
         // Erststart: die Ersteinrichtung fuehrt durch Berechtigungen und Kopplung
         // (keine eigenen Dialoge hier, sonst ueberlagern sie sich). Danach:
         // Berechtigungen anfragen bzw. Auto-Verbinden scharf schalten.
         if (!SetupActivity.isDone(this)) {
-            pairOffered = true
             SetupActivity.start(this)
         } else if (hasAllPermissions()) {
             autoArmed = true
@@ -100,27 +78,29 @@ class MainActivity : AppCompatActivity() {
                 // wieder geoeffnet oder "verbinden" gedrueckt wird.
                 DeviceService.stop(this)
             } else {
-                ensurePermissionsThenScan()
+                if (DeviceRegistry.isEmpty(this)) AddDeviceActivity.start(this)
+                else ensurePermissionsThenScan()
             }
         }
 
         // Testpaket senden (ohne Maps) -> prueft die BLE-Strecke.
-        // Icon-Loeschbefehl mitschicken, sonst zeigt das Display ein evtl.
-        // noch gespeichertes Maps-Bitmap statt des sauberen Vektorpfeils.
         binding.btnTest.setOnClickListener {
-            BleManager.sendRaw("turn-right|200 m|Teststrasse")
-            BleManager.sendIcon(byteArrayOf('I'.code.toByte(), 0, 0))
+            BleManager.sendTest()
             toast(getString(R.string.test_sent))
         }
 
         binding.btnMenu.setOnClickListener { view ->
             androidx.appcompat.widget.PopupMenu(this, view).apply {
                 menu.add(0, 1, 0, R.string.menu_setup)
-                menu.add(0, 2, 1, R.string.menu_help)
+                menu.add(0, 4, 0, R.string.settings_title)
+                menu.add(0, 3, 1, R.string.devices_title)
+                menu.add(0, 2, 2, R.string.menu_help)
                 setOnMenuItemClickListener { item ->
                     when (item.itemId) {
                         1 -> SetupActivity.start(this@MainActivity)
                         2 -> showHelpDialog()
+                        3 -> DevicesActivity.start(this@MainActivity)
+                        4 -> SettingsActivity.start(this@MainActivity)
                     }
                     true
                 }
@@ -154,50 +134,33 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ Auto-Connect
     /**
-     * Hintergrund-Scan registrieren (verbindet, sobald das Geraet eingeschaltet
-     * wird) und - wenn Bluetooth an ist - sofort einmal aktiv suchen, damit
-     * ein bereits laufendes Geraet ohne Wartezeit verbunden wird.
+     * Hintergrund-Scan registrieren (verbindet, sobald ein gespeichertes Geraet
+     * eingeschaltet wird) und - wenn Bluetooth an ist - sofort einmal aktiv
+     * suchen, damit ein bereits laufendes Geraet ohne Wartezeit verbunden wird.
+     * [byUser]: auf den Knopf getippt, dann zaehlen auch "manuell"-Geraete.
      */
-    private fun armAutoConnect() {
+    private fun armAutoConnect(byUser: Boolean = false) {
         BackgroundScan.start(this)
-        // Noch nicht gekoppelt: einmal die Kopplung anbieten, BEVOR verbunden
-        // wird - verbunden advertised das Geraet nicht und der Dialog faende es nicht.
-        if (needsPairing() && !pairOffered && BleManager.isBluetoothOn()) {
-            pairOffered = true
-            startPairing()
-            return
-        }
+        CompanionPairing.ensureObserving(this)
         if (CompanionPairing.inProgress) return
         if (BleManager.isBluetoothOn() &&
             BleManager.state.value == BleManager.State.DISCONNECTED
-        ) BleManager.startScanAndConnect()
+        ) BleManager.startScanAndConnect(byUser)
     }
 
-    // ---------------------------------------------------------------- Koppeln
-    private fun needsPairing() =
-        CompanionPairing.isSupported(this) && !CompanionPairing.isPaired(this)
-
-    private fun startPairing() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        pairOffered = true
-        CompanionPairing.start(
-            this,
-            onDialog = { sender ->
-                pairLauncher.launch(IntentSenderRequest.Builder(sender).build())
-            },
-            onFailed = {
-                CompanionPairing.finish(this)
-                toast(getString(R.string.pair_failed))
-                refreshPairUi()
-                armAutoConnect()
-            }
-        )
-    }
-
+    // ------------------------------------------------------------------ Geraete
     private fun refreshPairUi() {
-        val show = needsPairing()
+        val show = DeviceRegistry.isEmpty(this)
         binding.btnPair.isVisible = show
         binding.tvPairHint.isVisible = show
+    }
+
+    /** Symbol oben rechts: gruen, solange verbunden. */
+    private fun refreshDeviceIcon(st: BleManager.State) {
+        binding.btnDevices.imageTintList = android.content.res.ColorStateList.valueOf(
+            if (st == BleManager.State.CONNECTED) ContextCompat.getColor(this, R.color.brand_green)
+            else 0xFF808080.toInt()
+        )
     }
 
     // ----------------------------------------------------------- Berechtigungen
@@ -219,7 +182,7 @@ class MainActivity : AppCompatActivity() {
             toast(getString(R.string.bt_off))
             return
         }
-        if (hasAllPermissions()) armAutoConnect()
+        if (hasAllPermissions()) armAutoConnect(byUser = true)
         else permissionLauncher.launch(requestablePermissions())
     }
 
@@ -279,7 +242,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    BleManager.state.collect { st -> refreshBleStatus(st) }
+                    BleManager.state.collect { st ->
+                        refreshBleStatus(st)
+                        refreshDeviceIcon(st)
+                    }
                 }
                 launch {
                     BackgroundScan.active.collect { refreshBleStatus(BleManager.state.value) }
