@@ -58,8 +58,18 @@ Don't take our word for it — the code is right here.
    this source (browser or Files app) — allow it, then tap **Install**.
 3. Open **Drive Assistant** and follow the set-up steps below.
 
-Updates: download the new APK and install it over the old one — your
-settings are kept. (All releases are signed with the same key.)
+**Coming from 0.22 or older?** Uninstall the old app first. Version 0.31 has a
+new app ID, so it does not install as an update, and two installed versions
+compete for the display. Run the setup once and add your display again.
+
+From Android 13 on, Android may block notification access for apps installed
+from an APK ("Restricted setting"). The setup in the app guides you through
+allowing it.
+
+Updates: the APK does not update itself. Download the new APK from the
+releases page and install it over the installed version. A later Google Play
+version will be signed with a different key: to switch, you will need to
+uninstall the APK version first.
 
 ### Option B — build it yourself
 
