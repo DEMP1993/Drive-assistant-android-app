@@ -16,6 +16,19 @@ object Feedback {
 
     private const val MAIL = "info@getdriveassistant.com"
 
+    private const val PRIVACY_URL = "https://getdriveassistant.com/legal.html#app"
+
+    /** Oeffnet die Datenschutzerklaerung im Browser des Nutzers (kein Internetzugriff der App). */
+    fun openPrivacyPolicy(context: Context) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(
+                context, context.getString(R.string.privacy_no_browser, PRIVACY_URL), Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     fun send(context: Context) {
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         val body = context.getString(

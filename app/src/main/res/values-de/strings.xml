@@ -55,9 +55,9 @@
     <string name="setup_pair_action">Gerät hinzufügen</string>
 
     <string name="setup_battery_title">Akku nicht einschränken</string>
-    <string name="setup_battery_body">Damit die App auch bei ausgeschaltetem Bildschirm verbunden bleibt, sollte Android sie beim Akkusparen nicht einschränken.\n\nDie App verbraucht dadurch nicht mehr Akku: Sie ist nur aktiv, solange dein Display verbunden ist.</string>
-    <string name="setup_battery_action">Einschränkung aufheben</string>
-    <string name="setup_battery_body_xiaomi">Damit die App auch bei ausgeschaltetem Bildschirm verbunden bleibt, sollte dein Handy sie beim Akkusparen nicht einschränken.\n\nTippe unten auf den Knopf und wähle auf der Akku-Seite „Keine Einschränkungen“. Danach zurück in die App.\n\nDie App verbraucht dadurch nicht mehr Akku: Sie ist nur aktiv, solange dein Display verbunden ist.</string>
+    <string name="setup_battery_body">Damit die App auch bei ausgeschaltetem Bildschirm verbunden bleibt, sollte Android sie beim Akkusparen nicht einschränken.\n\nTippe unten auf den Knopf, zeige alle Apps an, wähle Drive Assistant und dann „Nicht optimieren“ oder schalte die Optimierung aus. Danach zurück in die App.\n\nDie App verbraucht dadurch nicht mehr Akku: Sie ist nur aktiv, solange dein Display verbunden ist.</string>
+    <string name="setup_battery_action">Einstellungen öffnen</string>
+    <string name="setup_battery_body_xiaomi">Damit die App auch bei ausgeschaltetem Bildschirm verbunden bleibt, sollte dein Handy sie beim Akkusparen nicht einschränken.\n\nTippe unten auf den Knopf und öffne auf der App-Seite den Punkt „Akku“, dann wähle „Keine Einschränkungen“. Danach zurück in die App.\n\nDie App verbraucht dadurch nicht mehr Akku: Sie ist nur aktiv, solange dein Display verbunden ist.</string>
 
     <string name="setup_done_title">Fertig!</string>
     <string name="setup_done_body">So benutzt du den Drive Assistant ab jetzt:\n\n1. Display einschalten\n2. Navigation in Google Maps starten\n3. Losfahren\n\nDie App musst du dafür nicht öffnen. Diese Einrichtung findest du jederzeit wieder im Menü ⋮ oben rechts.</string>
@@ -176,5 +176,8 @@
     <string name="feedback">Feedback senden</string>
     <string name="feedback_info">Öffnet deine Mail-App. Du siehst alles, bevor du es abschickst.</string>
     <string name="feedback_body">Dein Feedback:\n\n\n\n---\nApp %1$s · Android %2$s · %3$s</string>
+    <string name="app_version">Version %1$s (%2$d)</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
+    <string name="privacy_no_browser">Kein Browser gefunden. Öffne %1$s</string>
     <string name="feedback_no_mail">Keine Mail-App gefunden. Schreib an %1$s</string>
 </resources>

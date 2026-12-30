@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.pm.PackageInfoCompat
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.mapsbledisplay.AppSettings.Feature
 import com.mapsbledisplay.databinding.ActivitySettingsBinding
@@ -27,6 +28,11 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(b.root)
         applySystemBarInsets(b.root)
         BleManager.init(applicationContext)
+
+        val info = packageManager.getPackageInfo(packageName, 0)
+        b.tvVersion.text = getString(
+            R.string.app_version, info.versionName, PackageInfoCompat.getLongVersionCode(info)
+        )
 
         switches = mapOf(
             Feature.NAVIGATION to b.swNavigation,

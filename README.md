@@ -101,8 +101,9 @@ Tips for reliable background operation:
 
 If a maneuver shows as wrong or "unknown" in your language:
 
-1. `DEBUG_DUMP = true` (default) in `MapsNotificationListenerService.kt`
-   logs the raw notification fields.
+1. Run a debug build from Android Studio. Only debug builds log the raw
+   notification fields (`DEBUG_DUMP` in `MapsNotificationListenerService.kt`);
+   release builds never log navigation or music content.
 2. Filter Logcat for the tag `MapsListener` to see `title`, `text`,
    `subText`, `bigText` of the Maps notification.
 3. Add matching keywords in `NavParser.kt` (`detectManeuver` /

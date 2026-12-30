@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         CompanionPairing.ensureObserving(this)
         binding.btnPair.setOnClickListener { AddDeviceActivity.start(this) }
         binding.btnFeedback.setOnClickListener { Feedback.send(this) }
+        binding.btnPrivacy.setOnClickListener { Feedback.openPrivacyPolicy(this) }
         binding.btnDevices.setOnClickListener { DevicesActivity.start(this) }
         // Erststart: die Ersteinrichtung fuehrt durch Berechtigungen und Kopplung
         // (keine eigenen Dialoge hier, sonst ueberlagern sie sich). Danach:

@@ -26,8 +26,8 @@ class MapsNotificationListenerService : NotificationListenerService() {
     companion object {
         private const val TAG = "MapsListener"
         private const val MAPS_PKG = "com.google.android.apps.maps"
-        /** Auf true setzen, um die rohen Benachrichtigungsfelder zu loggen. */
-        const val DEBUG_DUMP = true
+        /** Inhalte (Strassen, Anweisungen) nur in Testfassungen loggen, nie im Release. */
+        private val DEBUG_DUMP = BuildConfig.DEBUG
         /** Kantenlaenge der Monochrom-Bitmap, die zum ESP32 geschickt wird. */
         private const val ICON_SIZE = 40
 
@@ -104,7 +104,7 @@ class MapsNotificationListenerService : NotificationListenerService() {
         val payload = nav.toPayload()
         if (payload != lastSentPayload) {
             lastSentPayload = payload
-            Log.i(TAG, "Sende -> $payload")
+            if (DEBUG_DUMP) Log.d(TAG, "Sende -> $payload")
             BleManager.send(nav)
         }
         sendManeuverIcon(sbn)

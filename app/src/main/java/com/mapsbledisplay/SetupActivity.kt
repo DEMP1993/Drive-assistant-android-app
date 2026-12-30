@@ -1,6 +1,5 @@
 package com.mapsbledisplay
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -196,7 +195,7 @@ class SetupActivity : AppCompatActivity() {
                     else R.string.setup_battery_body,
                     pm.isIgnoringBatteryOptimizations(packageName)
                 )
-                action(R.string.setup_battery_action) { requestBatteryExemption() }
+                action(R.string.setup_battery_action) { openBatterySettings() }
             }
             Step.DONE -> {
                 show(R.string.setup_done_title, R.string.setup_done_body, done = null)
@@ -243,16 +242,23 @@ class SetupActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------- Aktionen
-    @SuppressLint("BatteryLife") // Begleit-App fuer ein Geraet: Ausnahme ist hier gewollt
-    private fun requestBatteryExemption() {
-        val request = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+    /**
+     * Oeffnet nur Einstellungsseiten (keine eingeschraenkte Berechtigung noetig):
+     * Xiaomi -> App-Info (dort "Akku"), sonst die Liste der Akku-Optimierung.
+     */
+    private fun openBatterySettings() {
+        val details = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.parse("package:$packageName")
         )
+        if (XiaomiAutostart.isXiaomi()) {
+            simpleLauncher.launch(details)
+            return
+        }
         try {
-            simpleLauncher.launch(request)
-        } catch (e: Exception) {
             simpleLauncher.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (e: Exception) {
+            simpleLauncher.launch(details)
         }
     }
 }

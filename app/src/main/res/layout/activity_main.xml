@@ -248,5 +248,12 @@
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="13sp" />
 
+        <Button
+            android:id="@+id/btnPrivacy"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/privacy_policy" />
+
     </LinearLayout>
 </ScrollView>

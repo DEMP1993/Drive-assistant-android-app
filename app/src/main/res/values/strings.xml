@@ -55,9 +55,9 @@
     <string name="setup_pair_action">Add device</string>
 
     <string name="setup_battery_title">Don\'t restrict battery</string>
-    <string name="setup_battery_body">So the app stays connected while the screen is off, Android should not restrict it to save battery.\n\nThis does not use more battery: the app is only active while your display is connected.</string>
-    <string name="setup_battery_action">Remove restriction</string>
-    <string name="setup_battery_body_xiaomi">So the app stays connected while the screen is off, your phone should not restrict it to save battery.\n\nTap the button below and choose "No restrictions" on the battery page. Then come back to the app.\n\nThis does not use more battery: the app is only active while your display is connected.</string>
+    <string name="setup_battery_body">So the app stays connected while the screen is off, Android should not restrict it to save battery.\n\nTap the button below, show all apps, select Drive Assistant and choose "Don\'t optimize" or switch optimization off. Then come back to the app.\n\nThis does not use more battery: the app is only active while your display is connected.</string>
+    <string name="setup_battery_action">Open settings</string>
+    <string name="setup_battery_body_xiaomi">So the app stays connected while the screen is off, your phone should not restrict it to save battery.\n\nTap the button below and open the battery entry on the app page, then choose "No restrictions". Then come back to the app.\n\nThis does not use more battery: the app is only active while your display is connected.</string>
 
     <string name="setup_done_title">All set!</string>
     <string name="setup_done_body">From now on, using your Drive Assistant is simple:\n\n1. Switch on the display\n2. Start navigation in Google Maps\n3. Ride\n\nYou don\'t need to open the app for this. You can run this setup again any time from the ⋮ menu at the top right.</string>
@@ -176,5 +176,8 @@
     <string name="feedback">Send feedback</string>
     <string name="feedback_info">Opens your mail app. You see everything before you send it.</string>
     <string name="feedback_body">Your feedback:\n\n\n\n---\nApp %1$s · Android %2$s · %3$s</string>
+    <string name="app_version">Version %1$s (%2$d)</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_no_browser">No browser found. Open %1$s</string>
     <string name="feedback_no_mail">No mail app found. Write to %1$s</string>
 </resources>

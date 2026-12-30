@@ -67,7 +67,7 @@ object MediaWatcher {
             controllers.forEach { it.unregisterCallback(controllerCallback) }
             controllers = mgr.getActiveSessions(listenerComponent).orEmpty()
             controllers.forEach { it.registerCallback(controllerCallback) }
-            Log.i(TAG, "Aktive Media-Sessions: ${controllers.map { it.packageName }}")
+            if (BuildConfig.DEBUG) Log.d(TAG, "Aktive Media-Sessions: ${controllers.map { it.packageName }}")
         } catch (e: SecurityException) {
             Log.w(TAG, "getActiveSessions verweigert: ${e.message}")
             controllers = emptyList()
@@ -101,7 +101,7 @@ object MediaWatcher {
         }
         if (payload != lastSent) {
             lastSent = payload
-            Log.i(TAG, "Sende Media -> $payload")
+            if (BuildConfig.DEBUG) Log.d(TAG, "Sende Media -> $payload")
             BleManager.sendMedia(payload)
         }
     }
@@ -123,6 +123,6 @@ object MediaWatcher {
             'V' -> tc.skipToPrevious()
             else -> Log.w(TAG, "Unbekanntes Kommando: $cmd")
         }
-        Log.i(TAG, "Kommando '${cmd.toInt().toChar()}' -> ${c.packageName}")
+        if (BuildConfig.DEBUG) Log.d(TAG, "Kommando '${cmd.toInt().toChar()}' -> ${c.packageName}")
     }
 }
